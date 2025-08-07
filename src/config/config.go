@@ -71,11 +71,11 @@ func ensureConfigFile(path string) error {
 		fmt.Println("Configuration file not found. Please provide the following details:")
 
 		// 提示用户输入各个字段
-		country := internal.UserCommandInput("? Enter Country Code (C) [e.g., JP]: ", "JP")
-		state := internal.UserCommandInput("? Enter State or Province Name (ST) [e.g., Tokyo]: ", "Tokyo")
-		locality := internal.UserCommandInput("? Enter Locality Name (L) [e.g., CHUOU-KU]: ", "CHUOU-KU")
-		organization := internal.UserCommandInput("? Enter Organization Name (O) [e.g., BRIDGE CO.,LTD.]: ", "BRIDGE CO.,LTD.")
-		orgUnit := internal.UserCommandInput("? Enter Organizational Unit Name (OU) [e.g., BRIDGE CO.,LTD.]: ", "BRIDGE CO.,LTD.")
+		country := internal.UserCommandInput("? Enter Country Code (C) [default: JP]: ", "JP")
+		state := internal.UserCommandInput("? Enter State/Province (ST) [default: Tokyo]: ", "Tokyo")
+		locality := internal.UserCommandInput("? Enter Locality/City (L) [default: CHUOU-KU]: ", "CHUOU-KU")
+		organization := internal.UserCommandInput("? Enter Organization (O) [default: BRIDGE CO.,LTD.]: ", "BRIDGE CO.,LTD.")
+		orgUnit := internal.UserCommandInput("? Enter Organizational Unit (OU) [default: BRIDGE CO.,LTD.]: ", "BRIDGE CO.,LTD.")
 
 		// 构建配置文件内容
 		configContent := fmt.Sprintf(`
@@ -110,6 +110,10 @@ OU = %s
 // ensureFileWithContent 确保文件存在，如果不存在则创建并写入默认内容
 func EnsureFileWithContent(init bool) (cn string, err error) {
 	_, _, cnFile, err := InitPaths()
+	if err != nil {
+		return "", fmt.Errorf("failed to get paths: %w", err)
+	}
+	
 	defaultContent := "www.bridge.vc\n"
 
 	// 检查文件是否存在
@@ -121,9 +125,9 @@ func EnsureFileWithContent(init bool) (cn string, err error) {
 	// 提示用户是否追加内容
 	var input string
 	if !fileExists {
-		input = internal.UserCommandInput("Common name not found. Do you want to provide content? [Y/n]:", "y")
+		input = internal.UserCommandInput("No common names found. Would you like to add some? [Y/n]: ", "y")
 	} else if !init {
-		input = internal.UserCommandInput("Do you want to add content? [Y/n]:", "y")
+		input = internal.UserCommandInput("Would you like to add new common names? [Y/n]: ", "y")
 	} else {
 		return "", nil
 	}
@@ -141,30 +145,39 @@ func EnsureFileWithContent(init bool) (cn string, err error) {
 	defer file.Close()
 
 	// 提示用户输入新内容
-	fmt.Println("Please enter the CNs to append. Type 'END' on a new line to finish:")
+	fmt.Println("Enter common names (one per line). Type 'END' on a new line to finish:")
 	reader := bufio.NewReader(os.Stdin)
 	var lines []string
 	for {
-		line, _ := reader.ReadString('\n')
+		line, err := reader.ReadString('\n')
+		if err != nil {
+			break
+		}
 		line = strings.TrimSpace(line)
 		if strings.ToLower(line) == "end" {
 			break
 		}
-		lines = append(lines, line)
+		if line != "" {
+			lines = append(lines, line)
+		}
 	}
 
 	// 如果用户没有输入任何内容，使用默认值
 	content := strings.Join(lines, "\n")
-	if content == "" {
+	if content == "" && !fileExists {
 		content = defaultContent
-		fmt.Printf("Default content will be appended to '%s'.\n", cnFile)
+		fmt.Printf("Adding default content to '%s'.\n", cnFile)
 	}
 
 	// 写入新内容
-	if _, err := file.WriteString(content + "\n"); err != nil {
-		return "", fmt.Errorf("failed to write to file '%s': %w", cnFile, err)
+	if content != "" {
+		if _, err := file.WriteString(content + "\n"); err != nil {
+			return "", fmt.Errorf("failed to write to file '%s': %w", cnFile, err)
+		}
+		fmt.Printf("✓ Successfully added new content to '%s'.\n", cnFile)
+	} else {
+		fmt.Println("No new content added.")
 	}
-
-	fmt.Printf("New content has been successfully appended to '%s'.\n", cnFile)
+	
 	return cn, nil
 }

@@ -1,78 +1,291 @@
 # make-csr-cli
 
-`make-csr-cli` is a command-line tool for generating Certificate Signing Requests (CSRs) easily and interactively. This tool simplifies the process of creating CSRs by providing a user-friendly prompt for entering required details.
+`make-csr-cli`は、証明書署名要求（CSR）を簡単かつ効率的に生成するための強力なコマンドラインツールです。対話型モードと非対話型モードの両方を提供し、手動使用と自動化の両方に最適です。
 
-## Features
-- Interactive command-line prompts for input.
-- Generates a CSR and private key in one step.
-- Saves the CSR and key to specified files.
-- Works cross-platform: macOS, Linux, and Windows.
+## 主な機能
 
-## Installation
+- **対話型モード**: ユーザーフレンドリーなプロンプトで簡単にCSR生成
+- **非対話型モード**: 自動化とスクリプティング用のコマンドラインフラグ
+- **コモンネーム管理**: セッション間でコモンネームを保存して再利用
+- **SSL証明書デプロイ**: SSH経由でリモートサーバーへ証明書を自動デプロイ
+- **サブコマンド構造**: 異なる操作のための整理されたコマンド構造
+- **クロスプラットフォーム**: macOS、Linux、Windowsで動作
+- **カスタマイズ可能**: 組織詳細、鍵サイズ、出力ディレクトリを設定可能
+- **検索＆フィルタ**: 組み込み検索でコモンネームを素早く検索
+- **進捗インジケータ**: CSR生成中の明確なフィードバック
 
-Install `make-csr-cli` globally using npm:
+## インストール
+
+### Goから直接ビルド
 
 ```bash
-npm install -g make-csr-cli
+go build -o make-csr src/main.go
 ```
 
-## Usage
+## 使用方法
 
-Run the command in your terminal:
+### 対話型モード（デフォルト）
+
+引数なしでコマンドを実行：
 
 ```bash
 make-csr
 ```
 
-### Interactive Prompts
-When you run `make-csr`, you will be prompted to enter the following details:
-- **Country (C)**: The two-letter ISO country code.
-- **State (ST)**: Your state or province.
-- **Locality (L)**: Your locality name.
-- **Organization (O)**: The name of your organization.
-- **Organizational Unit (OU)**: The division within your organization.
+以下のプロセスをガイドします：
+1. コモンネーム（CN）の選択または追加
+2. メールアドレスの入力
+3. CSRと秘密鍵の生成
 
-- **Common Name (CN)**: The fully qualified domain name (FQDN) for the certificate.
-## Examples
+### 非対話型モード
+
+コマンドラインフラグでCSRを直接生成：
 
 ```bash
-$ make-csr
-Configuration file not found. Please provide the following details:
-? Enter Country Code (C) [e.g., JP]:
-? Enter State or Province Name (ST) [e.g., Tokyo]:
-? Enter Locality Name (L) [e.g., CHUOU-KU]:
-? Enter Organization Name (O) [e.g., BRIDGE CO.,LTD.]:
-? Enter Organizational Unit Name (OU) [e.g., BRIDGE CO.,LTD.]:
-Common name not found. Do you want to provide content? [Y/n]:
+make-csr generate --cn example.com --email admin@example.com --no-interactive
 ```
 
-### Options
-- `--cn`: Common Name (CN)
-- `--o`: Organization (O)
-- `--ou`: Organizational Unit (OU)
-- `--l`: Locality (L)
-- `--st`: State (ST)
-- `--c`: Country (C)
+## 利用可能なコマンド
 
-## Compatibility
+### `make-csr generate`
+新しいCSRと秘密鍵を生成します。
 
-`make-csr-cli` works on the following platforms:
-- macOS
-- Linux
-- Windows
+**フラグ:**
+- `--cn, -c`: 証明書のコモンネーム
+- `--email, -e`: 証明書のメールアドレス
+- `--country`: 国コード（デフォルト: JP）
+- `--state`: 州または県（デフォルト: Tokyo）
+- `--locality`: 地域または市（デフォルト: CHUOU-KU）
+- `--org, -o`: 組織（デフォルト: BRIDGE CO.,LTD.）
+- `--ou`: 組織単位（デフォルト: BRIDGE CO.,LTD.）
+- `--output, -d`: CSRとキーファイルの出力ディレクトリ
+- `--key-size`: RSA鍵サイズ（ビット）（デフォルト: 2048）
+- `--no-interactive`: 非対話型モードで実行
 
-## Common Issues
+**例:**
+```bash
+# 対話型モード
+make-csr generate
 
-### Problem: "Command not found"
-**Solution:** Ensure `make-csr-cli` is installed globally. If the issue persists, check that the npm global bin directory is in your `PATH`.
+# カスタム組織で非対話型
+make-csr generate --cn example.com --email admin@example.com \
+  --org "My Company" --country US --state CA --no-interactive
+
+# カスタム出力ディレクトリと鍵サイズ
+make-csr generate --cn example.com --email admin@example.com \
+  --output ./certificates --key-size 4096 --no-interactive
+```
+
+### `make-csr deploy` 🆕
+SSL証明書をSSH経由でリモートサーバーにデプロイします。
+
+**機能:**
+1. `~/.ssh/config`からSSH設定を自動読み込み
+2. 証明書ファイル（CA、CRT、KEY）をサーバーにアップロード
+3. 既存の証明書を自動バックアップ
+4. Webサーバー設定の検証
+5. サービスの自動リロードで新しい証明書を適用
+
+**フラグ:**
+- `--host, -H`: SSH configのホスト名（必須）
+- `--domain, -d`: 証明書のドメイン名（必須）
+- `--server, -s`: Webサーバータイプ（httpd、nginx、apache2）（デフォルト: httpd）
+- `--ssh-config`: SSHコンフィグファイルのパス（デフォルト: ~/.ssh/config）
+- `--cert-dir`: 証明書ファイルを含むローカルディレクトリ（デフォルト: ~/.config/openssl/<domain>/）
+- `--ca-path`: カスタムリモートCAファイルパス
+- `--crt-path`: カスタムリモート証明書ファイルパス
+- `--key-path`: カスタムリモート秘密鍵ファイルパス
+- `--skip-validate`: 設定検証をスキップ
+- `--skip-reload`: サービスリロードをスキップ
+
+**例:**
+```bash
+# 基本的な使用方法
+make-csr deploy --host myserver --domain www.rakuya.com
+
+# Nginxサーバーにデプロイ
+make-csr deploy --host myserver --domain www.rakuya.com --server nginx
+
+# カスタムパスを指定
+make-csr deploy --host myserver --domain www.rakuya.com \
+  --ca-path /etc/httpd/conf/ssl.ca/www.rakuya.com.ca \
+  --crt-path /etc/httpd/conf/ssl.crt/www.rakuya.com.crt \
+  --key-path /etc/httpd/conf/ssl.key/www.rakuya.com.key
+
+# カスタム証明書ディレクトリから
+make-csr deploy --host myserver --domain www.example.com \
+  --cert-dir /path/to/certificates
+```
+
+**証明書ファイルの配置:**
+
+デプロイコマンドは以下の場所から証明書ファイルを探します：
+
+1. 新しい形式（ドメイン別ディレクトリ）:
+   - `~/.config/openssl/<domain>/ca.pem`
+   - `~/.config/openssl/<domain>/cert.pem`
+   - `~/.config/openssl/<domain>/key.pem`
+
+2. 旧形式（フラットディレクトリ）:
+   - `~/.config/openssl/<domain>/<domain>.ca`
+   - `~/.config/openssl/<domain>/<domain>.crt`
+   - `~/.config/openssl/<domain>/<domain>.key`
+
+**SSHコンフィグの例:**
+```
+Host myserver
+    HostName 192.168.1.100
+    User root
+    Port 22
+    IdentityFile ~/.ssh/id_rsa
+```
+
+**注意事項:**
+- デプロイにはサーバー上でsudo権限が必要です
+- 証明書ファイルは自動的に適切な権限が設定されます（証明書: 644、秘密鍵: 600）
+- 既存のファイルは`.backup`拡張子でバックアップされます
+
+### `make-csr list`
+保存されたコモンネームをリストして管理します。
+
+**フラグ:**
+- `--add, -a`: 新しいコモンネームを追加
+- `--remove, -r`: コモンネームを削除
+- `--search, -s`: コモンネームを検索
+
+**例:**
+```bash
+# すべてのコモンネームをリスト
+make-csr list
+
+# 新しいコモンネームを追加
+make-csr list --add "api.example.com"
+
+# コモンネームを削除
+make-csr list --remove "old.example.com"
+
+# コモンネームを検索
+make-csr list --search "example"
+```
+
+### `make-csr config`
+設定を管理します。
+
+**フラグ:**
+- `--show, -s`: 現在の設定を表示
+- `--edit, -e`: 設定を対話的に編集
+- `--reset, -r`: 設定をデフォルトにリセット
+
+**例:**
+```bash
+# 現在の設定を表示
+make-csr config --show
+
+# 設定を編集
+make-csr config --edit
+
+# デフォルトにリセット
+make-csr config --reset
+```
+
+## グローバルオプション
+
+- `--version, -v`: バージョン情報を表示
+- `--help, -h`: ヘルプ情報を表示
+
+## 設定
+
+設定ファイルは`~/.config/openssl/`に保存されます：
+- `openssl.conf`: 組織詳細を含むOpenSSL設定
+- `cn.txt`: 保存されたコモンネームのリスト
+
+## ワークフローの例
+
+### 完全なSSL証明書デプロイメントフロー
 
 ```bash
-echo $PATH
+# 1. CSRと秘密鍵を生成
+make-csr generate --cn www.example.com --email admin@example.com
+
+# 2. CSRをCA（認証局）に送信して証明書を取得
+# （このステップは手動で行います）
+
+# 3. 署名された証明書を適切なディレクトリに配置
+# ~/.config/openssl/www.example.com/ca.pem    (CA証明書)
+# ~/.config/openssl/www.example.com/cert.pem  (サーバー証明書)
+# ~/.config/openssl/www.example.com/key.pem   (秘密鍵)
+
+# 4. サーバーにデプロイ
+make-csr deploy --host production-server --domain www.example.com
+
+# 5. 検証（オプション）
+curl -I https://www.example.com  # HTTPSが正常に動作することを確認
 ```
 
-### Problem: "Permission denied" when saving files
-**Solution:** Verify that you have write permissions for the specified file paths.
+### 複数サーバーへの自動デプロイ
 
-## License
+```bash
+#!/bin/bash
+# 複数のサーバーに同じ証明書をデプロイ
+servers=("web1" "web2" "web3")
+domain="www.example.com"
 
-`make-csr-cli` is open-source software licensed under the MIT License. Contributions are welcome!
+for server in "${servers[@]}"; do
+  echo "Deploying to $server..."
+  make-csr deploy --host "$server" --domain "$domain" --server nginx
+done
+```
+
+## トラブルシューティング
+
+### 問題: "Command not found"
+**解決策:** `make-csr`が正しくビルドされていることを確認してください。
+
+```bash
+go build -o make-csr src/main.go
+./make-csr --version
+```
+
+### 問題: "Host not found in SSH config"
+**解決策:** `~/.ssh/config`にホスト設定が存在することを確認：
+
+```bash
+cat ~/.ssh/config | grep "Host myserver"
+```
+
+### 問題: "Permission denied"エラー
+**解決策:** リモートサーバーでsudo権限があることを確認：
+
+```bash
+ssh myserver "sudo -n true"
+```
+
+### 問題: "Certificate files not found"
+**解決策:** 証明書ファイルが正しいディレクトリに配置されていることを確認：
+
+```bash
+ls -la ~/.config/openssl/<domain>/
+```
+
+## サポートされているWebサーバー
+
+- Apache (httpd)
+- Nginx
+- Apache2
+
+## ライセンス
+
+`make-csr-cli`はMITライセンスのオープンソースソフトウェアです。
+
+## 貢献
+
+1. リポジトリをフォーク
+2. フィーチャーブランチを作成 (`git checkout -b feature/amazing-feature`)
+3. 変更をコミット (`git commit -m 'Add some amazing feature'`)
+4. ブランチにプッシュ (`git push origin feature/amazing-feature`)
+5. プルリクエストを開く
+
+## サポート
+
+問題、質問、貢献については以下をご覧ください：
+https://github.com/yourusername/make-csr-cli
