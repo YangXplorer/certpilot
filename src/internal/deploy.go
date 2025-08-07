@@ -14,27 +14,27 @@ type CertDeployment struct {
 }
 
 func DeploySSLCertificates(client *SSHClient, deployment *CertDeployment, localCertDir string, domain string) error {
-	// Check if files exist with domain prefix (old format)
+	// Check if files exist with domain prefix (current format)
 	safeFileName := sanitizeFileName(domain)
-	oldFormatFiles := map[string]string{
+	currentFormatFiles := map[string]string{
 		filepath.Join(localCertDir, safeFileName+".ca"):  deployment.CAPath,
 		filepath.Join(localCertDir, safeFileName+".crt"): deployment.CrtPath,
 		filepath.Join(localCertDir, safeFileName+".key"): deployment.KeyPath,
 	}
 	
-	// Check if files exist without domain prefix (new format in domain-specific directory)
-	newFormatFiles := map[string]string{
+	// Check if files exist without domain prefix (legacy format)
+	legacyFormatFiles := map[string]string{
 		filepath.Join(localCertDir, "ca.pem"):  deployment.CAPath,
 		filepath.Join(localCertDir, "cert.pem"): deployment.CrtPath,
 		filepath.Join(localCertDir, "key.pem"): deployment.KeyPath,
 	}
 	
-	// Try new format first, then fall back to old format
-	files := newFormatFiles
-	for localFile := range newFormatFiles {
+	// Try current format first, then fall back to legacy format
+	files := currentFormatFiles
+	for localFile := range currentFormatFiles {
 		if _, err := os.Stat(localFile); os.IsNotExist(err) {
-			// If new format doesn't exist, try old format
-			files = oldFormatFiles
+			// If current format doesn't exist, try legacy format
+			files = legacyFormatFiles
 			break
 		}
 	}

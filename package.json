@@ -1,6 +1,6 @@
 {
   "name": "make-csr-cli",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "description": "A powerful CLI tool for generating SSL Certificate Signing Requests (CSRs) and deploying certificates via SSH",
   "main": "lib/index.js",
   "bin": {

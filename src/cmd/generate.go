@@ -34,6 +34,14 @@ func init() {
 	generateCmd.Flags().BoolVar(&noInteractive, "no-interactive", false, "Run in non-interactive mode")
 }
 
+func createEmptyFile(path string) error {
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	return file.Close()
+}
+
 func runGenerate(cmd *cobra.Command, args []string) {
 	configDir, configFile, cnFile, err := config.InitPaths()
 	if err != nil {
@@ -149,10 +157,21 @@ func runGenerate(cmd *cobra.Command, args []string) {
 	subj := fmt.Sprintf("/C=%s/ST=%s/L=%s/O=%s/OU=%s/CN=%s/emailAddress=%s",
 		countryFlag, stateFlag, localityFlag, orgFlag, orgUnitFlag, cn, email)
 	
-	// Define output files
+	// Create domain-specific directory
 	safeFileName := sanitizeFileName(cn)
-	keyFile := filepath.Join(configDir, safeFileName+".key")
-	csrFile := filepath.Join(configDir, safeFileName+".csr")
+	domainDir := filepath.Join(configDir, safeFileName)
+	
+	// Create the domain directory if it doesn't exist
+	if err := os.MkdirAll(domainDir, 0755); err != nil {
+		fmt.Printf("Error creating domain directory: %v\n", err)
+		return
+	}
+	
+	// Define output files in the domain directory with domain prefix
+	keyFile := filepath.Join(domainDir, safeFileName+".key")
+	csrFile := filepath.Join(domainDir, safeFileName+".csr")
+	crtFile := filepath.Join(domainDir, safeFileName+".crt")
+	caFile := filepath.Join(domainDir, safeFileName+".ca")
 	
 	// Check if files already exist
 	if _, err := os.Stat(keyFile); err == nil {
@@ -188,10 +207,23 @@ func runGenerate(cmd *cobra.Command, args []string) {
 	
 	fmt.Println(" Done!")
 	
+	// Create empty CRT and CA files
+	fmt.Print("Creating placeholder files...")
+	if err := createEmptyFile(crtFile); err != nil {
+		fmt.Printf(" Warning: Could not create cert file: %v\n", err)
+	} else if err := createEmptyFile(caFile); err != nil {
+		fmt.Printf(" Warning: Could not create CA file: %v\n", err)
+	} else {
+		fmt.Println(" Done!")
+	}
+	
 	// Success message
 	fmt.Println("\n✓ CSR generated successfully!")
+	fmt.Printf("  Domain directory: %s\n", domainDir)
 	fmt.Printf("  CSR file: %s\n", csrFile)
 	fmt.Printf("  Key file: %s\n", keyFile)
+	fmt.Printf("  Certificate file (empty): %s\n", crtFile)
+	fmt.Printf("  CA file (empty): %s\n", caFile)
 	
 	// Show CSR content if in verbose mode
 	if !noInteractive {

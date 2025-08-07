@@ -154,6 +154,9 @@ func (c *SSHClient) UploadFile(localPath, remotePath string) error {
 		return fmt.Errorf("failed to read local file: %v", err)
 	}
 
+	// Convert Windows-style paths to Unix-style paths for remote operations
+	remotePath = strings.ReplaceAll(remotePath, "\\", "/")
+
 	// Create temporary file with unique name
 	tempPath := fmt.Sprintf("/tmp/temp_cert_%d_%d", os.Getpid(), time.Now().UnixNano())
 	tempFile, err := c.sftp.Create(tempPath)
@@ -168,7 +171,7 @@ func (c *SSHClient) UploadFile(localPath, remotePath string) error {
 	}
 
 	// Create directory with sudo if needed
-	dir := filepath.Dir(remotePath)
+	dir := filepath.ToSlash(filepath.Dir(remotePath))
 	cmd := fmt.Sprintf("sudo mkdir -p %s", dir)
 	if _, err := c.ExecuteCommand(cmd); err != nil {
 		return fmt.Errorf("failed to create remote directory: %v", err)
@@ -193,6 +196,9 @@ func (c *SSHClient) UploadFile(localPath, remotePath string) error {
 }
 
 func (c *SSHClient) ExecuteCommand(command string) (string, error) {
+	// Convert any Windows-style paths to Unix-style paths in the command
+	command = strings.ReplaceAll(command, "\\", "/")
+	
 	session, err := c.client.NewSession()
 	if err != nil {
 		return "", fmt.Errorf("failed to create session: %v", err)
@@ -208,6 +214,8 @@ func (c *SSHClient) ExecuteCommand(command string) (string, error) {
 }
 
 func (c *SSHClient) BackupFile(remotePath string) error {
+	// Convert Windows-style paths to Unix-style paths
+	remotePath = strings.ReplaceAll(remotePath, "\\", "/")
 	backupPath := remotePath + ".backup"
 	
 	// Use sudo for backup operations
