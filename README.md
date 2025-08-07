@@ -16,6 +16,16 @@
 
 ## インストール
 
+### npmからインストール（推奨）
+
+```bash
+# グローバルインストール
+npm install -g make-csr-cli
+
+# 確認
+make-csr --version
+```
+
 ### Goから直接ビルド
 
 ```bash
@@ -79,16 +89,35 @@ make-csr generate --cn example.com --email admin@example.com \
 ### `make-csr deploy` 🆕
 SSL証明書をSSH経由でリモートサーバーにデプロイします。
 
+#### 対話型モード (v2.1.0+)
+パラメータを指定しない場合、対話的にホストとドメインを選択できます：
+
+```bash
+# 完全対話型モード - ホストとドメインを選択
+make-csr deploy
+
+# ホストのみ指定 - ドメインを選択
+make-csr deploy --host myserver
+
+# ドメインのみ指定 - ホストを選択
+make-csr deploy --domain www.example.com
+```
+
+対話型モードでは：
+- **ホスト選択**: `~/.ssh/config`から設定済みのホスト一覧を表示
+- **ドメイン選択**: `~/.config/openssl/`から証明書が存在するドメイン一覧を表示
+
 **機能:**
 1. `~/.ssh/config`からSSH設定を自動読み込み
-2. 証明書ファイル（CA、CRT、KEY）をサーバーにアップロード
-3. 既存の証明書を自動バックアップ
-4. Webサーバー設定の検証
-5. サービスの自動リロードで新しい証明書を適用
+2. 対話型選択でホストとドメインを簡単に選択
+3. 証明書ファイル（CA、CRT、KEY）をサーバーにアップロード
+4. 既存の証明書を自動バックアップ
+5. Webサーバー設定の検証
+6. サービスの自動リロードで新しい証明書を適用
 
 **フラグ:**
-- `--host, -H`: SSH configのホスト名（必須）
-- `--domain, -d`: 証明書のドメイン名（必須）
+- `--host, -H`: SSH configのホスト名（省略時は対話型選択）
+- `--domain, -d`: 証明書のドメイン名（省略時は対話型選択）
 - `--server, -s`: Webサーバータイプ（httpd、nginx、apache2）（デフォルト: httpd）
 - `--ssh-config`: SSHコンフィグファイルのパス（デフォルト: ~/.ssh/config）
 - `--cert-dir`: 証明書ファイルを含むローカルディレクトリ（デフォルト: ~/.config/openssl/<domain>/）
@@ -100,7 +129,16 @@ SSL証明書をSSH経由でリモートサーバーにデプロイします。
 
 **例:**
 ```bash
-# 基本的な使用方法
+# 対話型モード（推奨）
+make-csr deploy
+
+# ホストを選択、ドメインは対話型
+make-csr deploy --host rakuya-web01
+
+# ドメインを選択、ホストは対話型
+make-csr deploy --domain www.rakuya.com
+
+# 完全指定（従来の方法）
 make-csr deploy --host myserver --domain www.rakuya.com
 
 # Nginxサーバーにデプロイ

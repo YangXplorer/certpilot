@@ -1,0 +1,36 @@
+# Source files
+src/
+*.go
+go.mod
+go.sum
+
+# Build files
+build.sh
+Makefile
+
+# Development files
+.git/
+.gitignore
+.claude/
+*.log
+*.tmp
+
+# Compiled binaries (keep only dist/)
+make-csr
+main
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Keep only necessary files for npm
+# dist/ folder with binaries will be included
+# lib/ folder with JS files will be included
+# README.md will be included
+# package.json will be included

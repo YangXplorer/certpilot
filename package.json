@@ -1,15 +1,54 @@
 {
   "name": "make-csr-cli",
-  "version": "1.0.26",
-  "description": "A simple CLI tool to generate OpenSSL CSR files",
-  "main": "install.js",
+  "version": "2.1.0",
+  "description": "A powerful CLI tool for generating SSL Certificate Signing Requests (CSRs) and deploying certificates via SSH",
+  "main": "lib/index.js",
   "bin": {
-    "make-csr": "./bin/makeCsr"
+    "make-csr": "lib/index.js"
   },
   "scripts": {
-    "build": "node install.js",
+    "postinstall": "node lib/install.js",
+    "build": "./build.sh",
     "prepublishOnly": "npm run build"
   },
-  "author": "Yokoryu.Tokyo",
-  "license": "ISC"
+  "keywords": [
+    "ssl",
+    "csr",
+    "certificate",
+    "openssl",
+    "cli",
+    "deploy",
+    "ssh",
+    "https",
+    "tls",
+    "security"
+  ],
+  "author": "BRIDGE CO.,LTD.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hst-bridge/make-csr-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hst-bridge/make-csr-cli/issues"
+  },
+  "homepage": "https://github.com/hst-bridge/make-csr-cli#readme",
+  "engines": {
+    "node": ">=12.0.0"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "files": [
+    "lib/",
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ]
 }

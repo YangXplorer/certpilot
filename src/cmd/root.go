@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	version = "1.0.26"
+	version = "2.1.0"
 	
 	// Command line flags
 	cnFlag          string
