@@ -3,22 +3,59 @@ package config
 import (
 	"bufio"
 	"fmt"
-	"mcsr/src/internal"
+	"certctl/src/internal"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 )
 
-// InitPaths 初始化配置文件的相关路径，返回配置目录、配置文件路径和 CN 文件路径
+type ConfigValues struct {
+	Country  string
+	State    string
+	Locality string
+	Org      string
+	OrgUnit  string
+}
+
+func ReadConfigValues(configFile string) (*ConfigValues, error) {
+	content, err := os.ReadFile(configFile)
+	if err != nil {
+		return &ConfigValues{}, err
+	}
+
+	values := &ConfigValues{}
+	for _, line := range strings.Split(string(content), "\n") {
+		line = strings.TrimSpace(line)
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		key := strings.TrimSpace(parts[0])
+		val := strings.TrimSpace(parts[1])
+		switch key {
+		case "C":
+			values.Country = val
+		case "ST":
+			values.State = val
+		case "L":
+			values.Locality = val
+		case "O":
+			values.Org = val
+		case "OU":
+			values.OrgUnit = val
+		}
+	}
+	return values, nil
+}
+
+// InitPaths initializes configuration file paths
 func InitPaths() (configDir, configFile, cnFile string, err error) {
-	// 获取用户主目录
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return "", "", "", fmt.Errorf("failed to get user home directory: %w", err)
 	}
 
-	// 根据操作系统设置路径
 	if runtime.GOOS == "windows" {
 		configDir = filepath.Join(homeDir, ".config", "openssl")
 	} else {
@@ -30,24 +67,21 @@ func InitPaths() (configDir, configFile, cnFile string, err error) {
 	return configDir, configFile, cnFile, nil
 }
 
-// InitConfig 确保配置文件目录、config 文件和 cn.txt 文件存在
+// InitConfig ensures config directory, config file, and cn.txt exist
 func InitConfig() error {
 	configDir, configFile, _, err := InitPaths()
 	if err != nil {
 		return fmt.Errorf("failed to get config paths: %v", err)
 	}
 
-	// 确保配置目录存在
 	if err := ensureDirectory(configDir); err != nil {
 		return fmt.Errorf("failed to ensure config directory: %w", err)
 	}
 
-	// 确保配置文件存在
 	if err := ensureConfigFile(configFile); err != nil {
 		return fmt.Errorf("failed to ensure config file: %w", err)
 	}
 
-	// 确保 CN 文件存在
 	if _, err := EnsureFileWithContent(true); err != nil {
 		return fmt.Errorf("failed to ensure cn.txt file: %w", err)
 	}
@@ -55,7 +89,6 @@ func InitConfig() error {
 	return nil
 }
 
-// ensureDirectory 确保目录存在，如果不存在则创建
 func ensureDirectory(path string) error {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		if err := os.MkdirAll(path, 0755); err != nil {
@@ -65,19 +98,26 @@ func ensureDirectory(path string) error {
 	return nil
 }
 
-// ensureConfigFile 确保配置文件存在，如果不存在则引导用户创建
+func promptRequired(prompt string) string {
+	for {
+		val := internal.UserCommandInput(prompt, "")
+		if val != "" {
+			return val
+		}
+		fmt.Println("  This field is required.")
+	}
+}
+
 func ensureConfigFile(path string) error {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		fmt.Println("Configuration file not found. Please provide the following details:")
 
-		// 提示用户输入各个字段
-		country := internal.UserCommandInput("? Enter Country Code (C) [default: JP]: ", "JP")
-		state := internal.UserCommandInput("? Enter State/Province (ST) [default: Tokyo]: ", "Tokyo")
-		locality := internal.UserCommandInput("? Enter Locality/City (L) [default: CHUOU-KU]: ", "CHUOU-KU")
-		organization := internal.UserCommandInput("? Enter Organization (O) [default: BRIDGE CO.,LTD.]: ", "BRIDGE CO.,LTD.")
-		orgUnit := internal.UserCommandInput("? Enter Organizational Unit (OU) [default: BRIDGE CO.,LTD.]: ", "BRIDGE CO.,LTD.")
+		country := promptRequired("? Enter Country Code (C): ")
+		state := promptRequired("? Enter State/Province (ST): ")
+		locality := promptRequired("? Enter Locality/City (L): ")
+		organization := promptRequired("? Enter Organization (O): ")
+		orgUnit := promptRequired("? Enter Organizational Unit (OU): ")
 
-		// 构建配置文件内容
 		configContent := fmt.Sprintf(`
 [ req ]
 default_bits        = 2048
@@ -93,7 +133,6 @@ O  = %s
 OU = %s
 `, country, state, locality, organization, orgUnit)
 
-		// 写入配置文件
 		file, err := os.Create(path)
 		if err != nil {
 			return fmt.Errorf("failed to create config file '%s': %w", path, err)
@@ -107,22 +146,18 @@ OU = %s
 	return nil
 }
 
-// ensureFileWithContent 确保文件存在，如果不存在则创建并写入默认内容
+// EnsureFileWithContent ensures cn.txt exists with content
 func EnsureFileWithContent(init bool) (cn string, err error) {
 	_, _, cnFile, err := InitPaths()
 	if err != nil {
 		return "", fmt.Errorf("failed to get paths: %w", err)
 	}
-	
-	defaultContent := "www.bridge.vc\n"
 
-	// 检查文件是否存在
 	fileExists := false
 	if _, err := os.Stat(cnFile); err == nil {
 		fileExists = true
 	}
 
-	// 提示用户是否追加内容
 	var input string
 	if !fileExists {
 		input = internal.UserCommandInput("No common names found. Would you like to add some? [Y/n]: ", "y")
@@ -137,14 +172,13 @@ func EnsureFileWithContent(init bool) (cn string, err error) {
 		return "n", nil
 	}
 
-	// 打开文件（追加模式）或创建新文件
+	// Open file in append mode or create new file
 	file, err := os.OpenFile(cnFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return "", fmt.Errorf("failed to open file '%s': %w", cnFile, err)
 	}
 	defer file.Close()
 
-	// 提示用户输入新内容
 	fmt.Println("Enter common names (one per line). Type 'END' on a new line to finish:")
 	reader := bufio.NewReader(os.Stdin)
 	var lines []string
@@ -162,22 +196,24 @@ func EnsureFileWithContent(init bool) (cn string, err error) {
 		}
 	}
 
-	// 如果用户没有输入任何内容，使用默认值
 	content := strings.Join(lines, "\n")
 	if content == "" && !fileExists {
-		content = defaultContent
-		fmt.Printf("Adding default content to '%s'.\n", cnFile)
+		fmt.Println("No common names added. You can add them later using: certctl domain add <domain>")
+		// Create empty file
+		if _, err := os.Create(cnFile); err != nil {
+			return "", fmt.Errorf("failed to create file '%s': %w", cnFile, err)
+		}
+		return "", nil
 	}
 
-	// 写入新内容
 	if content != "" {
 		if _, err := file.WriteString(content + "\n"); err != nil {
 			return "", fmt.Errorf("failed to write to file '%s': %w", cnFile, err)
 		}
-		fmt.Printf("✓ Successfully added new content to '%s'.\n", cnFile)
+		fmt.Printf("Successfully added new content to '%s'.\n", cnFile)
 	} else {
 		fmt.Println("No new content added.")
 	}
-	
+
 	return cn, nil
 }

@@ -1,4 +1,4 @@
-module mcsr
+module certctl
 
 go 1.23.0
 

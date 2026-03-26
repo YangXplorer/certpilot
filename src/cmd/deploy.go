@@ -2,8 +2,7 @@ package cmd
 
 import (
 	"fmt"
-	"io/ioutil"
-	"mcsr/src/internal"
+	"certctl/src/internal"
 	"os"
 	"path/filepath"
 	"sort"
@@ -38,12 +37,12 @@ This command will:
 5. Reload the web server to apply new certificates
 
 Interactive mode:
-  make-csr deploy                     # Select host and domain interactively
+  certctl deploy                     # Select host and domain interactively
 
 With parameters:
-  make-csr deploy --host myserver --domain www.example.com
-  make-csr deploy --host myserver --domain www.example.com --server nginx
-  make-csr deploy --host myserver --domain www.example.com --ca-path /custom/path/ca.crt`,
+  certctl deploy --host myserver --domain www.example.com
+  certctl deploy --host myserver --domain www.example.com --server nginx
+  certctl deploy --host myserver --domain www.example.com --ca-path /custom/path/ca.crt`,
 	Run: runDeploy,
 }
 
@@ -61,10 +60,6 @@ func init() {
 	deployCmd.Flags().StringVar(&keyPath, "key-path", "", "Custom remote key file path")
 	deployCmd.Flags().BoolVar(&skipValidate, "skip-validate", false, "Skip configuration validation")
 	deployCmd.Flags().BoolVar(&skipReload, "skip-reload", false, "Skip service reload")
-
-	// Remove required flags to allow interactive mode
-	// deployCmd.MarkFlagRequired("host")
-	// deployCmd.MarkFlagRequired("domain")
 }
 
 func runDeploy(cmd *cobra.Command, args []string) {
@@ -111,7 +106,7 @@ func runDeploy(cmd *cobra.Command, args []string) {
 		domains := getAvailableDomains()
 		if len(domains) == 0 {
 			fmt.Println("No certificate directories found in ~/.config/openssl/")
-			fmt.Println("Please generate certificates first using 'make-csr generate'")
+			fmt.Println("Please generate certificates first using 'certctl new'")
 			return
 		}
 
@@ -164,12 +159,12 @@ func runDeploy(cmd *cobra.Command, args []string) {
 		fmt.Printf("  CA:  %s\n", deployment.CAPath)
 		fmt.Printf("  CRT: %s\n", deployment.CrtPath)
 		fmt.Printf("  KEY: %s\n", deployment.KeyPath)
-		
+
 		prompt := promptui.Prompt{
 			Label:     "Continue with deployment",
 			IsConfirm: true,
 		}
-		
+
 		result, err := prompt.Run()
 		if err != nil || strings.ToLower(result) != "y" {
 			fmt.Println("Deployment cancelled.")
@@ -211,7 +206,7 @@ func runDeploy(cmd *cobra.Command, args []string) {
 		}
 	}
 
-	fmt.Println("\n✓ SSL certificate deployment completed successfully!")
+	fmt.Println("\n--- SSL certificate deployment completed successfully!")
 	fmt.Printf("  Domain: %s\n", domain)
 	fmt.Printf("  Server: %s\n", sshHost)
 	fmt.Println("\nThe new SSL certificate is now active.")
@@ -227,25 +222,25 @@ func getRemotePath(customPath, defaultDir, domain, extension string) string {
 func getAvailableDomains() []string {
 	homeDir, _ := os.UserHomeDir()
 	opensslDir := filepath.Join(homeDir, ".config", "openssl")
-	
+
 	// Check if directory exists
 	if _, err := os.Stat(opensslDir); os.IsNotExist(err) {
 		return []string{}
 	}
-	
+
 	// Read all subdirectories
-	dirs, err := ioutil.ReadDir(opensslDir)
+	dirs, err := os.ReadDir(opensslDir)
 	if err != nil {
 		return []string{}
 	}
-	
+
 	var domains []string
 	for _, dir := range dirs {
 		if dir.IsDir() {
 			// Check if this directory contains certificate files
 			domainDir := filepath.Join(opensslDir, dir.Name())
 			hasCert := false
-			
+
 			// Check for new format files
 			newFormatFiles := []string{"ca.pem", "cert.pem", "key.pem"}
 			allNewExist := true
@@ -255,14 +250,14 @@ func getAvailableDomains() []string {
 					break
 				}
 			}
-			
+
 			if allNewExist {
 				hasCert = true
 			} else {
 				// Check for old format files
 				oldFormatFiles := []string{
 					dir.Name() + ".ca",
-					dir.Name() + ".crt", 
+					dir.Name() + ".crt",
 					dir.Name() + ".key",
 				}
 				allOldExist := true
@@ -276,13 +271,13 @@ func getAvailableDomains() []string {
 					hasCert = true
 				}
 			}
-			
+
 			if hasCert {
 				domains = append(domains, dir.Name())
 			}
 		}
 	}
-	
+
 	sort.Strings(domains)
 	return domains
 }

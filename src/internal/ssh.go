@@ -3,7 +3,7 @@ package internal
 import (
 	"bufio"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,10 +14,10 @@ import (
 )
 
 type SSHConfig struct {
-	Host        string
-	Hostname    string
-	User        string
-	Port        string
+	Host         string
+	Hostname     string
+	User         string
+	Port         string
 	IdentityFile string
 }
 
@@ -96,7 +96,7 @@ type SSHClient struct {
 }
 
 func NewSSHClient(config *SSHConfig) (*SSHClient, error) {
-	key, err := ioutil.ReadFile(config.IdentityFile)
+	key, err := os.ReadFile(config.IdentityFile)
 	if err != nil {
 		return nil, fmt.Errorf("unable to read private key: %v", err)
 	}
@@ -149,7 +149,7 @@ func (c *SSHClient) UploadFile(localPath, remotePath string) error {
 	defer srcFile.Close()
 
 	// Read file content
-	content, err := ioutil.ReadAll(srcFile)
+	content, err := io.ReadAll(srcFile)
 	if err != nil {
 		return fmt.Errorf("failed to read local file: %v", err)
 	}
@@ -163,7 +163,7 @@ func (c *SSHClient) UploadFile(localPath, remotePath string) error {
 	if err != nil {
 		return fmt.Errorf("failed to create temp file: %v", err)
 	}
-	
+
 	_, err = tempFile.Write(content)
 	tempFile.Close()
 	if err != nil {
@@ -198,7 +198,7 @@ func (c *SSHClient) UploadFile(localPath, remotePath string) error {
 func (c *SSHClient) ExecuteCommand(command string) (string, error) {
 	// Convert any Windows-style paths to Unix-style paths in the command
 	command = strings.ReplaceAll(command, "\\", "/")
-	
+
 	session, err := c.client.NewSession()
 	if err != nil {
 		return "", fmt.Errorf("failed to create session: %v", err)
@@ -217,13 +217,13 @@ func (c *SSHClient) BackupFile(remotePath string) error {
 	// Convert Windows-style paths to Unix-style paths
 	remotePath = strings.ReplaceAll(remotePath, "\\", "/")
 	backupPath := remotePath + ".backup"
-	
+
 	// Use sudo for backup operations
 	cmd := fmt.Sprintf("sudo cp %s %s", remotePath, backupPath)
 	_, err := c.ExecuteCommand(cmd)
 	if err != nil {
 		return fmt.Errorf("failed to backup file: %v", err)
 	}
-	
+
 	return nil
 }

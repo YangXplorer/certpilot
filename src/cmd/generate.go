@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"fmt"
-	"mcsr/src/config"
-	"mcsr/src/internal"
+	"certctl/src/config"
+	"certctl/src/internal"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,21 +14,22 @@ import (
 )
 
 var generateCmd = &cobra.Command{
-	Use:   "generate",
-	Short: "Generate a new CSR and private key",
-	Long:  `Generate a new Certificate Signing Request (CSR) and private key using OpenSSL.`,
-	Run:   runGenerate,
+	Use:     "new",
+	Aliases: []string{"generate"},
+	Short:   "Generate a new CSR and private key",
+	Long:    `Generate a new Certificate Signing Request (CSR) and private key using OpenSSL.`,
+	Run:     runGenerate,
 }
 
 func init() {
 	// Add flags for generate command
 	generateCmd.Flags().StringVarP(&cnFlag, "cn", "c", "", "Common Name (CN) for the certificate")
 	generateCmd.Flags().StringVarP(&emailFlag, "email", "e", "", "Email address for the certificate")
-	generateCmd.Flags().StringVar(&countryFlag, "country", "JP", "Country code (C)")
-	generateCmd.Flags().StringVar(&stateFlag, "state", "Tokyo", "State or Province (ST)")
-	generateCmd.Flags().StringVar(&localityFlag, "locality", "CHUOU-KU", "Locality or City (L)")
-	generateCmd.Flags().StringVarP(&orgFlag, "org", "o", "BRIDGE CO.,LTD.", "Organization (O)")
-	generateCmd.Flags().StringVar(&orgUnitFlag, "ou", "BRIDGE CO.,LTD.", "Organizational Unit (OU)")
+	generateCmd.Flags().StringVar(&countryFlag, "country", "", "Country code (C)")
+	generateCmd.Flags().StringVar(&stateFlag, "state", "", "State or Province (ST)")
+	generateCmd.Flags().StringVar(&localityFlag, "locality", "", "Locality or City (L)")
+	generateCmd.Flags().StringVarP(&orgFlag, "org", "o", "", "Organization (O)")
+	generateCmd.Flags().StringVar(&orgUnitFlag, "ou", "", "Organizational Unit (OU)")
 	generateCmd.Flags().StringVarP(&outputDirFlag, "output", "d", "", "Output directory for CSR and key files")
 	generateCmd.Flags().IntVar(&keySizeFlag, "key-size", 2048, "RSA key size in bits")
 	generateCmd.Flags().BoolVar(&noInteractive, "no-interactive", false, "Run in non-interactive mode")
@@ -48,7 +49,7 @@ func runGenerate(cmd *cobra.Command, args []string) {
 		fmt.Printf("Error initializing paths: %v\n", err)
 		return
 	}
-	
+
 	// Set output directory
 	if outputDirFlag != "" {
 		configDir = outputDirFlag
@@ -58,9 +59,27 @@ func runGenerate(cmd *cobra.Command, args []string) {
 			return
 		}
 	}
-	
+
+	// Read defaults from config file
+	configValues, _ := config.ReadConfigValues(configFile)
+	if countryFlag == "" {
+		countryFlag = configValues.Country
+	}
+	if stateFlag == "" {
+		stateFlag = configValues.State
+	}
+	if localityFlag == "" {
+		localityFlag = configValues.Locality
+	}
+	if orgFlag == "" {
+		orgFlag = configValues.Org
+	}
+	if orgUnitFlag == "" {
+		orgUnitFlag = configValues.OrgUnit
+	}
+
 	var cn, email string
-	
+
 	// Check if we're in non-interactive mode
 	if noInteractive || (cnFlag != "" && emailFlag != "") {
 		// Non-interactive mode
@@ -71,13 +90,13 @@ func runGenerate(cmd *cobra.Command, args []string) {
 		}
 		cn = cnFlag
 		email = emailFlag
-		
+
 		// Validate email
 		if err := validateEmailFormat(email); err != nil {
 			fmt.Printf("Error: %v\n", err)
 			return
 		}
-		
+
 		// Save CN to file if it's new
 		commonNames, _ := internal.LoadCommonNames(cnFile)
 		if !contains(commonNames, cn) {
@@ -95,7 +114,7 @@ func runGenerate(cmd *cobra.Command, args []string) {
 				return
 			}
 			commonNames = append(commonNames, "Add new CN")
-			
+
 			// Create interactive prompt
 			prompt := promptui.Select{
 				Label: "Select the Common Name (CN)",
@@ -108,14 +127,14 @@ func runGenerate(cmd *cobra.Command, args []string) {
 				Pointer: promptui.PipeCursor,
 				Size:    10, // Show max 10 items at once
 			}
-			
+
 			// Get user selection
 			_, cn, err = prompt.Run()
 			if err != nil {
 				fmt.Printf("Prompt failed: %v\n", err)
 				return
 			}
-			
+
 			// Handle "Add new CN" option
 			if cn == "Add new CN" {
 				if _, err = config.EnsureFileWithContent(false); err != nil {
@@ -127,20 +146,20 @@ func runGenerate(cmd *cobra.Command, args []string) {
 				break
 			}
 		}
-		
+
 		// Prompt for email
 		promptEmail := promptui.Prompt{
 			Label:    "Enter the email address",
 			Validate: validateEmailFormat,
 		}
-		
+
 		email, err = promptEmail.Run()
 		if err != nil {
 			fmt.Printf("Prompt failed: %v\n", err)
 			return
 		}
 	}
-	
+
 	// Show progress
 	fmt.Println("\nGenerating CSR with the following details:")
 	fmt.Printf("  Common Name (CN): %s\n", cn)
@@ -152,27 +171,27 @@ func runGenerate(cmd *cobra.Command, args []string) {
 	fmt.Printf("  Organizational Unit: %s\n", orgUnitFlag)
 	fmt.Printf("  Key Size: %d bits\n", keySizeFlag)
 	fmt.Println()
-	
+
 	// Build subject string with configurable values
 	subj := fmt.Sprintf("/C=%s/ST=%s/L=%s/O=%s/OU=%s/CN=%s/emailAddress=%s",
 		countryFlag, stateFlag, localityFlag, orgFlag, orgUnitFlag, cn, email)
-	
+
 	// Create domain-specific directory
-	safeFileName := sanitizeFileName(cn)
+	safeFileName := internal.SanitizeFileName(cn)
 	domainDir := filepath.Join(configDir, safeFileName)
-	
+
 	// Create the domain directory if it doesn't exist
 	if err := os.MkdirAll(domainDir, 0755); err != nil {
 		fmt.Printf("Error creating domain directory: %v\n", err)
 		return
 	}
-	
-	// Define output files in the domain directory with domain prefix
-	keyFile := filepath.Join(domainDir, safeFileName+".key")
+
+	// Define output files in the domain directory
+	keyFile := filepath.Join(domainDir, "key.pem")
 	csrFile := filepath.Join(domainDir, safeFileName+".csr")
-	crtFile := filepath.Join(domainDir, safeFileName+".crt")
-	caFile := filepath.Join(domainDir, safeFileName+".ca")
-	
+	crtFile := filepath.Join(domainDir, "cert.pem")
+	caFile := filepath.Join(domainDir, "ca.pem")
+
 	// Check if files already exist
 	if _, err := os.Stat(keyFile); err == nil {
 		if !noInteractive {
@@ -185,15 +204,15 @@ func runGenerate(cmd *cobra.Command, args []string) {
 			}
 		}
 	}
-	
+
 	// Build OpenSSL command with configurable key size
 	keySpec := fmt.Sprintf("rsa:%d", keySizeFlag)
 	opensslCmd := exec.Command("openssl", "req", "-new", "-newkey", keySpec, "-nodes",
 		"-keyout", keyFile, "-out", csrFile, "-subj", subj, "-config", configFile)
-	
+
 	// Show progress
 	fmt.Print("Generating CSR and private key...")
-	
+
 	// Run OpenSSL command
 	output, err := opensslCmd.CombinedOutput()
 	if err != nil {
@@ -204,9 +223,9 @@ func runGenerate(cmd *cobra.Command, args []string) {
 		}
 		return
 	}
-	
+
 	fmt.Println(" Done!")
-	
+
 	// Create empty CRT and CA files
 	fmt.Print("Creating placeholder files...")
 	if err := createEmptyFile(crtFile); err != nil {
@@ -216,15 +235,15 @@ func runGenerate(cmd *cobra.Command, args []string) {
 	} else {
 		fmt.Println(" Done!")
 	}
-	
+
 	// Success message
-	fmt.Println("\n✓ CSR generated successfully!")
+	fmt.Println("\n--- CSR generated successfully!")
 	fmt.Printf("  Domain directory: %s\n", domainDir)
 	fmt.Printf("  CSR file: %s\n", csrFile)
 	fmt.Printf("  Key file: %s\n", keyFile)
 	fmt.Printf("  Certificate file (empty): %s\n", crtFile)
 	fmt.Printf("  CA file (empty): %s\n", caFile)
-	
+
 	// Show CSR content if in verbose mode
 	if !noInteractive {
 		fmt.Println("\nTo view the CSR details, run:")

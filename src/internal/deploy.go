@@ -14,29 +14,36 @@ type CertDeployment struct {
 }
 
 func DeploySSLCertificates(client *SSHClient, deployment *CertDeployment, localCertDir string, domain string) error {
-	// Check if files exist with domain prefix (current format)
-	safeFileName := sanitizeFileName(domain)
-	currentFormatFiles := map[string]string{
+	safeFileName := SanitizeFileName(domain)
+
+	// New format (preferred)
+	newFormatFiles := map[string]string{
+		filepath.Join(localCertDir, "ca.pem"):   deployment.CAPath,
+		filepath.Join(localCertDir, "cert.pem"): deployment.CrtPath,
+		filepath.Join(localCertDir, "key.pem"):  deployment.KeyPath,
+	}
+
+	// Legacy format (fallback)
+	legacyFormatFiles := map[string]string{
 		filepath.Join(localCertDir, safeFileName+".ca"):  deployment.CAPath,
 		filepath.Join(localCertDir, safeFileName+".crt"): deployment.CrtPath,
 		filepath.Join(localCertDir, safeFileName+".key"): deployment.KeyPath,
 	}
-	
-	// Check if files exist without domain prefix (legacy format)
-	legacyFormatFiles := map[string]string{
-		filepath.Join(localCertDir, "ca.pem"):  deployment.CAPath,
-		filepath.Join(localCertDir, "cert.pem"): deployment.CrtPath,
-		filepath.Join(localCertDir, "key.pem"): deployment.KeyPath,
-	}
-	
-	// Try current format first, then fall back to legacy format
-	files := currentFormatFiles
-	for localFile := range currentFormatFiles {
+
+	// Try new format first
+	files := newFormatFiles
+	useLegacy := false
+	for localFile := range newFormatFiles {
 		if _, err := os.Stat(localFile); os.IsNotExist(err) {
-			// If current format doesn't exist, try legacy format
 			files = legacyFormatFiles
+			useLegacy = true
 			break
 		}
+	}
+
+	if useLegacy {
+		fmt.Println("Warning: Using legacy file format (domain.ca/domain.crt/domain.key).")
+		fmt.Println("  Please migrate to the new format: ca.pem, cert.pem, key.pem")
 	}
 
 	for localFile, remotePath := range files {
@@ -63,7 +70,7 @@ func DeploySSLCertificates(client *SSHClient, deployment *CertDeployment, localC
 
 func ReloadWebServer(client *SSHClient, serverType string) error {
 	var command string
-	
+
 	switch strings.ToLower(serverType) {
 	case "httpd", "apache":
 		command = "sudo systemctl reload httpd || sudo service httpd reload"
@@ -87,7 +94,7 @@ func ReloadWebServer(client *SSHClient, serverType string) error {
 
 func ValidateSSLConfig(client *SSHClient, serverType string) error {
 	var command string
-	
+
 	switch strings.ToLower(serverType) {
 	case "httpd", "apache":
 		command = "sudo httpd -t"
@@ -102,8 +109,8 @@ func ValidateSSLConfig(client *SSHClient, serverType string) error {
 	fmt.Printf("Validating %s configuration...\n", serverType)
 	output, err := client.ExecuteCommand(command)
 	if err != nil {
-		if strings.Contains(strings.ToLower(output), "syntax ok") || 
-		   strings.Contains(strings.ToLower(output), "test is successful") {
+		if strings.Contains(strings.ToLower(output), "syntax ok") ||
+			strings.Contains(strings.ToLower(output), "test is successful") {
 			fmt.Printf("Configuration is valid: %s\n", strings.TrimSpace(output))
 			return nil
 		}
@@ -114,7 +121,8 @@ func ValidateSSLConfig(client *SSHClient, serverType string) error {
 	return nil
 }
 
-func sanitizeFileName(name string) string {
+// SanitizeFileName replaces characters that might cause issues in file names
+func SanitizeFileName(name string) string {
 	replacer := strings.NewReplacer(
 		"/", "_",
 		"\\", "_",

@@ -1,7 +1,7 @@
 # 定义变量
 SRC_DIR := ./src
 BIN_DIR := ./bin
-APP_NAME := makeCsr
+APP_NAME := certctl
 
 # 目标操作系统和架构
 OS_ARCH := linux/amd64 darwin/amd64 windows/amd64

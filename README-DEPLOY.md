@@ -1,11 +1,11 @@
-# make-csr-cli
+# certctl
 deploy
 ```bash
 make clean
 make
 
-bin/makeCsr-windows-amd64.exe → bin/makeCsr.exe
+bin/certctl-windows-amd64.exe -> bin/certctl.exe
 
-npm version patch  # 更新版本号
+npm version patch  # update version
 npm publish
 ```

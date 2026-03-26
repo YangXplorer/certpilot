@@ -1,10 +1,10 @@
 {
-  "name": "make-csr-cli",
-  "version": "2.3.0",
-  "description": "A powerful CLI tool for generating SSL Certificate Signing Requests (CSRs) and deploying certificates via SSH",
+  "name": "certctl",
+  "version": "3.0.0",
+  "description": "A powerful CLI tool for managing SSL certificates - generate CSRs and deploy certificates via SSH",
   "main": "lib/index.js",
   "bin": {
-    "make-csr": "lib/index.js"
+    "certctl": "lib/index.js"
   },
   "scripts": {
     "postinstall": "node lib/install.js",
