@@ -46,7 +46,10 @@ func runDomainRemove(cmd *cobra.Command, args []string) {
 		return
 	}
 
-	content := strings.Join(newList, "\n") + "\n"
+	content := ""
+	if len(newList) > 0 {
+		content = strings.Join(newList, "\n") + "\n"
+	}
 	if err := os.WriteFile(cnFile, []byte(content), 0644); err != nil {
 		fmt.Printf("Error updating CN file: %v\n", err)
 		return

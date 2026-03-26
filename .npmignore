@@ -16,7 +16,7 @@ Makefile
 *.tmp
 
 # Compiled binaries (keep only dist/)
-make-csr
+certctl
 main
 
 # IDE files

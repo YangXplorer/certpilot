@@ -31,11 +31,12 @@ func runDomainList(cmd *cobra.Command, args []string) {
 		return
 	}
 
+	configDir, _, _, _ := config.InitPaths()
+
 	fmt.Printf("Common Names (%d):\n", len(commonNames))
 	for i, cn := range commonNames {
 		fmt.Printf("  %d. %s\n", i+1, cn)
 
-		configDir, _, _, _ := config.InitPaths()
 		safeFileName := internal.SanitizeFileName(cn)
 		domainDir := filepath.Join(configDir, safeFileName)
 

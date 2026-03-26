@@ -5,7 +5,6 @@ import (
 	"certctl/src/config"
 	"os"
 	"regexp"
-	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -78,7 +77,7 @@ func contains(slice []string, item string) bool {
 }
 
 func appendToCNFile(cnFile, cn string) error {
-	file, err := os.OpenFile(cnFile, os.O_APPEND|os.O_WRONLY, 0644)
+	file, err := os.OpenFile(cnFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return err
 	}
@@ -88,19 +87,3 @@ func appendToCNFile(cnFile, cn string) error {
 	return err
 }
 
-// sanitizeFileName is kept for backward compatibility within cmd package
-func sanitizeFileName(name string) string {
-	replacer := strings.NewReplacer(
-		"/", "_",
-		"\\", "_",
-		":", "_",
-		"*", "_",
-		"?", "_",
-		"\"", "_",
-		"<", "_",
-		">", "_",
-		"|", "_",
-		" ", "_",
-	)
-	return replacer.Replace(name)
-}

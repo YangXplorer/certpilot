@@ -187,7 +187,7 @@ func (c *SSHClient) UploadFile(localPath, remotePath string) error {
 
 	// Set appropriate permissions
 	cmd = fmt.Sprintf("sudo chmod 644 %s", remotePath)
-	if strings.Contains(remotePath, ".key") {
+	if strings.Contains(remotePath, ".key") || strings.Contains(remotePath, "key.pem") {
 		cmd = fmt.Sprintf("sudo chmod 600 %s", remotePath)
 	}
 	c.ExecuteCommand(cmd)
