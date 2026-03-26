@@ -27,12 +27,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hst-bridge/make-csr-cli.git"
+    "url": "git+https://github.com/YangXplorer/certctl.git"
   },
   "bugs": {
-    "url": "https://github.com/hst-bridge/make-csr-cli/issues"
+    "url": "https://github.com/YangXplorer/certctl/issues"
   },
-  "homepage": "https://github.com/hst-bridge/make-csr-cli#readme",
+  "homepage": "https://github.com/YangXplorer/certctl#readme",
   "engines": {
     "node": ">=12.0.0"
   },
