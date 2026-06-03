@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"fmt"
-	"certctl/src/config"
+	"certpilot/src/config"
 	"os"
 	"regexp"
 
@@ -31,10 +31,10 @@ func Execute() error {
 }
 
 var rootCmd = &cobra.Command{
-	Use:     "certctl",
+	Use:     "certpilot",
 	Short:   "A powerful CLI tool for managing SSL certificates",
 	Version: version,
-	Long: `certctl is a command-line tool that helps you manage SSL certificates.
+	Long: `certpilot is a command-line tool that helps you manage SSL certificates.
 Generate Certificate Signing Requests (CSRs), manage domains, and deploy
 certificates to remote servers via SSH.
 
@@ -44,7 +44,7 @@ Features:
   - Domain common name management
   - Web server config validation and auto-reload
 
-Use "certctl --help" for more information about a command.`,
+Use "certpilot --help" for more information about a command.`,
 }
 
 func init() {

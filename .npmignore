@@ -16,7 +16,7 @@ Makefile
 *.tmp
 
 # Compiled binaries (keep only dist/)
-certctl
+certpilot
 main
 
 # IDE files

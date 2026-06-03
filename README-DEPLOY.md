@@ -1,10 +1,10 @@
-# certctl
+# certpilot
 deploy
 ```bash
 make clean
 make
 
-bin/certctl-windows-amd64.exe -> bin/certctl.exe
+bin/certpilot-windows-amd64.exe -> bin/certpilot.exe
 
 npm version patch  # update version
 npm publish

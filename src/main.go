@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"certctl/src/cmd"
+	"certpilot/src/cmd"
 )
 
 func main() {

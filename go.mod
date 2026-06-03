@@ -1,4 +1,4 @@
-module certctl
+module certpilot
 
 go 1.23.0
 

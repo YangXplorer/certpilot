@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"fmt"
-	"certctl/src/internal"
+	"certpilot/src/internal"
 	"os"
 	"path/filepath"
 	"sort"
@@ -37,12 +37,12 @@ This command will:
 5. Reload the web server to apply new certificates
 
 Interactive mode:
-  certctl deploy                     # Select host and domain interactively
+  certpilot deploy                     # Select host and domain interactively
 
 With parameters:
-  certctl deploy --host myserver --domain www.example.com
-  certctl deploy --host myserver --domain www.example.com --server nginx
-  certctl deploy --host myserver --domain www.example.com --ca-path /custom/path/ca.crt`,
+  certpilot deploy --host myserver --domain www.example.com
+  certpilot deploy --host myserver --domain www.example.com --server nginx
+  certpilot deploy --host myserver --domain www.example.com --ca-path /custom/path/ca.crt`,
 	Run: runDeploy,
 }
 
@@ -106,7 +106,7 @@ func runDeploy(cmd *cobra.Command, args []string) {
 		domains := getAvailableDomains()
 		if len(domains) == 0 {
 			fmt.Println("No certificate directories found in ~/.config/openssl/")
-			fmt.Println("Please generate certificates first using 'certctl new'")
+			fmt.Println("Please generate certificates first using 'certpilot new'")
 			return
 		}
 

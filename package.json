@@ -1,10 +1,10 @@
 {
-  "name": "certctl",
+  "name": "certpilot",
   "version": "3.0.0",
   "description": "A powerful CLI tool for managing SSL certificates - generate CSRs and deploy certificates via SSH",
   "main": "lib/index.js",
   "bin": {
-    "certctl": "lib/index.js"
+    "certpilot": "lib/index.js"
   },
   "scripts": {
     "postinstall": "node lib/install.js",
@@ -27,12 +27,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YangXplorer/certctl.git"
+    "url": "git+https://github.com/YangXplorer/certpilot.git"
   },
   "bugs": {
-    "url": "https://github.com/YangXplorer/certctl/issues"
+    "url": "https://github.com/YangXplorer/certpilot/issues"
   },
-  "homepage": "https://github.com/YangXplorer/certctl#readme",
+  "homepage": "https://github.com/YangXplorer/certpilot#readme",
   "engines": {
     "node": ">=12.0.0"
   },

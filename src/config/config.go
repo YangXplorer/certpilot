@@ -3,7 +3,7 @@ package config
 import (
 	"bufio"
 	"fmt"
-	"certctl/src/internal"
+	"certpilot/src/internal"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -198,7 +198,7 @@ func EnsureFileWithContent(init bool) (cn string, err error) {
 
 	content := strings.Join(lines, "\n")
 	if content == "" && !fileExists {
-		fmt.Println("No common names added. You can add them later using: certctl domain add <domain>")
+		fmt.Println("No common names added. You can add them later using: certpilot domain add <domain>")
 		// Create empty file
 		if _, err := os.Create(cnFile); err != nil {
 			return "", fmt.Errorf("failed to create file '%s': %w", cnFile, err)

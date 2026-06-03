@@ -1,4 +1,4 @@
-# certctl
+# certpilot
 
 A powerful CLI tool for managing SSL certificates — generate CSRs and deploy certificates to remote servers via SSH.
 
@@ -14,46 +14,46 @@ A powerful CLI tool for managing SSL certificates — generate CSRs and deploy c
 ## Installation
 
 ```bash
-npm install -g certctl
+npm install -g certpilot
 ```
 
 ## Quick Start
 
 ```bash
 # Generate a new CSR (interactive)
-certctl new
+certpilot new
 
 # Deploy certificate to remote server (interactive)
-certctl deploy
+certpilot deploy
 
 # Manage domains
-certctl domain list
-certctl domain add example.com
+certpilot domain list
+certpilot domain add example.com
 
 # View configuration
-certctl config show
+certpilot config show
 ```
 
 ## Usage
 
-### `certctl new`
+### `certpilot new`
 
 Generate a new Certificate Signing Request (CSR) and private key.
 
 ```bash
 # Interactive mode — select domain and enter email
-certctl new
+certpilot new
 
 # Non-interactive mode
-certctl new --cn example.com --email admin@example.com --no-interactive
+certpilot new --cn example.com --email admin@example.com --no-interactive
 
 # With custom organization details
-certctl new --cn example.com --email admin@example.com \
+certpilot new --cn example.com --email admin@example.com \
   --country US --state California --locality "San Francisco" \
   --org "My Corp" --ou "Engineering" --no-interactive
 
 # Custom output directory and key size
-certctl new --cn example.com --email admin@example.com \
+certpilot new --cn example.com --email admin@example.com \
   --output /path/to/certs --key-size 4096 --no-interactive
 ```
 
@@ -72,30 +72,30 @@ certctl new --cn example.com --email admin@example.com \
 | `--key-size` | | RSA key size in bits (default: 2048) |
 | `--no-interactive` | | Run in non-interactive mode |
 
-> Organization details (`--country`, `--state`, etc.) are read from your config file by default. Run `certctl config show` to check current values, or `certctl config reset` to re-run the setup wizard.
+> Organization details (`--country`, `--state`, etc.) are read from your config file by default. Run `certpilot config show` to check current values, or `certpilot config reset` to re-run the setup wizard.
 
-### `certctl deploy`
+### `certpilot deploy`
 
 Deploy SSL certificates to a remote server via SSH.
 
 ```bash
 # Interactive mode — select host and domain from lists
-certctl deploy
+certpilot deploy
 
 # Specify host and domain
-certctl deploy --host myserver --domain example.com
+certpilot deploy --host myserver --domain example.com
 
 # Deploy to nginx server
-certctl deploy --host myserver --domain example.com --server nginx
+certpilot deploy --host myserver --domain example.com --server nginx
 
 # Custom remote certificate paths
-certctl deploy --host myserver --domain example.com \
+certpilot deploy --host myserver --domain example.com \
   --ca-path /etc/nginx/ssl/ca.crt \
   --crt-path /etc/nginx/ssl/cert.crt \
   --key-path /etc/nginx/ssl/key.key
 
 # Skip validation and reload
-certctl deploy --host myserver --domain example.com \
+certpilot deploy --host myserver --domain example.com \
   --skip-validate --skip-reload
 ```
 
@@ -122,25 +122,25 @@ certctl deploy --host myserver --domain example.com \
 5. Validate web server configuration
 6. Reload web server to apply new certificates
 
-### `certctl domain`
+### `certpilot domain`
 
 Manage domain common names.
 
 ```bash
-certctl domain list              # List all domains with file status
-certctl domain add example.com   # Add a new domain
-certctl domain remove example.com # Remove a domain
-certctl domain search example    # Search domains by keyword
+certpilot domain list              # List all domains with file status
+certpilot domain add example.com   # Add a new domain
+certpilot domain remove example.com # Remove a domain
+certpilot domain search example    # Search domains by keyword
 ```
 
-### `certctl config`
+### `certpilot config`
 
 Manage configuration settings.
 
 ```bash
-certctl config show   # Show current configuration
-certctl config edit   # Edit configuration interactively
-certctl config reset  # Reset and re-run setup wizard
+certpilot config show   # Show current configuration
+certpilot config edit   # Edit configuration interactively
+certpilot config reset  # Reset and re-run setup wizard
 ```
 
 ## Certificate File Format
@@ -156,10 +156,10 @@ Generated files are stored in `~/.config/openssl/<domain>/`:
 ```
 
 **Workflow:**
-1. Run `certctl new` to generate CSR and private key
+1. Run `certpilot new` to generate CSR and private key
 2. Submit the `.csr` file to your Certificate Authority (CA)
 3. Place the signed certificate in `cert.pem` and CA chain in `ca.pem`
-4. Run `certctl deploy` to upload to your server
+4. Run `certpilot deploy` to upload to your server
 
 ## SSH Configuration
 
@@ -185,15 +185,15 @@ Host myserver
 
 | Before (v2.x) | After (v3.0) |
 |----------------|--------------|
-| `make-csr generate` | `certctl new` |
-| `make-csr deploy` | `certctl deploy` |
-| `make-csr list` | `certctl domain list` |
-| `make-csr list --add "example.com"` | `certctl domain add example.com` |
-| `make-csr list --remove "example.com"` | `certctl domain remove example.com` |
-| `make-csr list --search "example"` | `certctl domain search example` |
-| `make-csr config --show` | `certctl config show` |
-| `make-csr config --edit` | `certctl config edit` |
-| `make-csr config --reset` | `certctl config reset` |
+| `make-csr generate` | `certpilot new` |
+| `make-csr deploy` | `certpilot deploy` |
+| `make-csr list` | `certpilot domain list` |
+| `make-csr list --add "example.com"` | `certpilot domain add example.com` |
+| `make-csr list --remove "example.com"` | `certpilot domain remove example.com` |
+| `make-csr list --search "example"` | `certpilot domain search example` |
+| `make-csr config --show` | `certpilot config show` |
+| `make-csr config --edit` | `certpilot config edit` |
+| `make-csr config --reset` | `certpilot config reset` |
 | Files: `domain.key`, `domain.crt`, `domain.ca` | Files: `key.pem`, `cert.pem`, `ca.pem` |
 
 > Legacy file format is still supported for deployment with a migration warning.

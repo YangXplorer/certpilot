@@ -1,13 +1,13 @@
 #!/bin/bash
 
-# Build script for certctl
+# Build script for certpilot
 # Creates binaries for multiple platforms
 
 VERSION=$(grep 'version = ' src/cmd/root.go | sed 's/.*version = "\(.*\)"/\1/')
 BUILD_DIR="dist"
-BINARY_NAME="certctl"
+BINARY_NAME="certpilot"
 
-echo "Building certctl v${VERSION}"
+echo "Building certpilot v${VERSION}"
 echo "=============================="
 
 # Clean previous builds
@@ -60,7 +60,7 @@ echo ""
 echo "Creating archives..."
 cd ${BUILD_DIR}
 
-for file in certctl-*; do
+for file in certpilot-*; do
     if [[ "$file" == *.exe ]]; then
         # For Windows, create a zip file
         zip -q "${file%.exe}.zip" "$file"

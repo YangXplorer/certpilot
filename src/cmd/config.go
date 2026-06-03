@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"fmt"
-	"certctl/src/config"
+	"certpilot/src/config"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -11,7 +11,7 @@ import (
 var configCmd = &cobra.Command{
 	Use:   "config",
 	Short: "Manage configuration settings",
-	Long:  "View, edit, or reset the certctl configuration.",
+	Long:  "View, edit, or reset the certpilot configuration.",
 }
 
 var configShowCmd = &cobra.Command{

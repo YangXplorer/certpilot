@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"fmt"
-	"certctl/src/config"
-	"certctl/src/internal"
+	"certpilot/src/config"
+	"certpilot/src/internal"
 
 	"github.com/spf13/cobra"
 )

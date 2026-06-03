@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"fmt"
-	"certctl/src/config"
-	"certctl/src/internal"
+	"certpilot/src/config"
+	"certpilot/src/internal"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,7 +27,7 @@ func runDomainList(cmd *cobra.Command, args []string) {
 	commonNames, err := internal.LoadCommonNames(cnFile)
 	if err != nil || len(commonNames) == 0 {
 		fmt.Println("No common names found.")
-		fmt.Println("Add names using: certctl domain add <domain>")
+		fmt.Println("Add names using: certpilot domain add <domain>")
 		return
 	}
 
