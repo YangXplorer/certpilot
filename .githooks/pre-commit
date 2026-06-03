@@ -1,0 +1,19 @@
+#!/bin/sh
+# Block direct commits to protected long-lived branches (Gitflow).
+# Enabled via:  git config core.hooksPath .githooks   (or `make hooks`)
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+
+case "$branch" in
+	main|master|develop)
+		echo "✖ Direct commits to '$branch' are not allowed (Gitflow)." >&2
+		echo "" >&2
+		echo "  Start a branch instead:" >&2
+		echo "    git switch -c feature/<name> develop" >&2
+		echo "    git switch -c hotfix/<name>  main" >&2
+		echo "" >&2
+		echo "  Bypass (discouraged): git commit --no-verify" >&2
+		exit 1 ;;
+esac
+
+exit 0

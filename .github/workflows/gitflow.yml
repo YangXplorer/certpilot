@@ -1,0 +1,71 @@
+name: Gitflow
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  branch-policy:
+    name: Branch naming & target
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate source branch name
+        run: |
+          branch="${{ github.head_ref }}"
+          echo "Source branch: $branch"
+          if ! echo "$branch" | grep -Eq '^(feature|release|hotfix|bugfix|support)/[a-z0-9._/-]+$'; then
+            echo "::error::Branch '$branch' violates Gitflow naming (feature/*, release/*, hotfix/*, bugfix/*, support/*)."
+            exit 1
+          fi
+
+      - name: Validate target branch
+        run: |
+          src="${{ github.head_ref }}"
+          dst="${{ github.base_ref }}"
+          echo "Merging: $src -> $dst"
+          case "$src" in
+            feature/*|bugfix/*)
+              if [ "$dst" != "develop" ]; then
+                echo "::error::$src must target 'develop' (got '$dst')."
+                exit 1
+              fi ;;
+            release/*|hotfix/*)
+              if [ "$dst" != "main" ] && [ "$dst" != "develop" ]; then
+                echo "::error::$src must target 'main' or 'develop' (got '$dst')."
+                exit 1
+              fi ;;
+          esac
+
+  commit-lint:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate commit messages
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=100
+          range="origin/${{ github.base_ref }}..HEAD"
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?(!)?: .+'
+          fail=0
+          while IFS= read -r subject; do
+            [ -z "$subject" ] && continue
+            case "$subject" in
+              Merge\ *|Revert\ *|fixup!*|squash!*) continue ;;
+            esac
+            if ! echo "$subject" | grep -Eq "$pattern"; then
+              echo "::error::Non-conventional commit: $subject"
+              fail=1
+            fi
+          done < <(git log --format=%s "$range")
+          if [ "$fail" -ne 0 ]; then
+            echo "See docs/gitflow.md for the commit format."
+            exit 1
+          fi
+          echo "All commits follow Conventional Commits."

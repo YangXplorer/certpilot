@@ -1,0 +1,31 @@
+#!/bin/sh
+# Validate Gitflow branch naming on push; warn on direct push to main.
+# Enabled via:  git config core.hooksPath .githooks   (or `make hooks`)
+
+allowed='^(main|master|develop)$|^(feature|release|hotfix|bugfix|support)/[a-z0-9._/-]+$'
+status=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	# Skip branch deletions and non-branch refs (tags, etc.).
+	[ -z "$local_ref" ] && continue
+	case "$local_ref" in
+		refs/heads/*) ;;
+		*) continue ;;
+	esac
+
+	branch=${local_ref#refs/heads/}
+
+	if ! printf '%s' "$branch" | grep -Eq "$allowed"; then
+		echo "✖ Branch '$branch' does not match Gitflow naming." >&2
+		echo "  Allowed: main, develop, feature/*, release/*, hotfix/*, bugfix/*, support/*" >&2
+		status=1
+	fi
+
+	case "$branch" in
+		main|master)
+			echo "⚠ Pushing directly to '$branch'. Prefer merging via release/hotfix PRs." >&2 ;;
+	esac
+done
+
+[ "$status" -ne 0 ] && echo "  Bypass (discouraged): git push --no-verify" >&2
+exit $status
