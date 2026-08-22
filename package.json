@@ -1,6 +1,6 @@
 {
   "name": "certpilot",
-  "version": "3.0.0",
+  "version": "0.0.1",
   "description": "A powerful CLI tool for managing SSL certificates - generate CSRs and deploy certificates via SSH",
   "main": "lib/index.js",
   "bin": {
